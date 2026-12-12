@@ -542,6 +542,9 @@ html[data-theme="dark"] .sx-sheet{background:#22101B;color:#FFE3F2}
 body.cp-blur #cp,body.cp-blur .sx-sheet{filter:blur(22px)}
 </style></head>
 <body>
+<style>#closed-ov{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFF6FB;color:#3b1d33;font-family:'Manrope',system-ui,sans-serif;text-align:center}#closed-ov div{max-width:380px}#closed-ov h1{font-size:22px;margin:0 0 10px}#closed-ov p{margin:0;font-size:15px;line-height:1.5;opacity:.8}</style>
+<div id="closed-ov"><div><h1>Portal unavailable</h1><p>This portal is under maintenance or may be closed.</p></div></div>
+<script>window.__CLOSED=true;</script>
 <div class="sx" id="gate"><div class="sx-body"><div class="g" id="gate-in"></div></div></div>
 <div class="sx hidden" id="cp">
   <div class="sx-bar"><button class="sx-ib" onclick="cpClose()" aria-label="Sign out"><i class="ph-bold ph-sign-out"></i></button><div class="sx-title">Couples Portal</div><button class="sx-ib" onclick="cpInfo()" aria-label="How it works"><i class="ph-bold ph-shield-check"></i></button></div>
@@ -831,7 +834,7 @@ window.cpInfo=function(){
 </script>
 <script>
 (function(){
-const HS=['3a1eaf81fb8482e8983d80bce9305ee02764b7ee29c3d2ab522c6fd8f7a4cb32','6222955a61e582f8cda34044b90fdc188e887e998e1c237c54d1174784af7a10'], sha=async m=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m)))].map(b=>b.toString(16).padStart(2,'0')).join(''), g=document.getElementById('gate'), gi=document.getElementById('gate-in');
+const HS=['3a1eaf81fb8482e8983d80bce9305ee02764b7ee29c3d2ab522c6fd8f7a4cb32','7d551be88b4923fbb35d5d26d960212a5153ec9db041da088f12a47cdaeb76c4'], sha=async m=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m)))].map(b=>b.toString(16).padStart(2,'0')).join(''), g=document.getElementById('gate'), gi=document.getElementById('gate-in');
 const mark='<div class="mark"><i class="ph-fill ph-heart"></i></div>';
 function login(msg){ gi.innerHTML=mark+`<h1>Couples Portal</h1><p>${msg||'A private space for two. Sign in with your partner account.'}</p>
  <button class="sx-btn alt" onclick="gGoogle()" style="margin:0 0 14px"><i class="ph-bold ph-google-logo"></i>Continue with Google</button>
@@ -857,7 +860,7 @@ function relock(){ if(!shown()) return; cpWipe(); document.getElementById('cp').
 let hid=0, idle; function bump(){ clearTimeout(idle); if(SEC.REQUIRE&&shown()) idle=setTimeout(relock,120000); }
 ['pointerdown','keydown','scroll','touchstart'].forEach(e=>addEventListener(e,bump,{passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hid=Date.now(); document.body.classList.add('cp-blur'); } else { document.body.classList.remove('cp-blur'); if(SEC.REQUIRE&&shown()&&hid&&Date.now()-hid>30000) relock(); } });
-auth.onAuthStateChanged(async u=>{
+auth.onAuthStateChanged(async u=>{ if(window.__CLOSED){ return; }
   document.getElementById('cp').classList.add('hidden'); g.classList.remove('hidden'); window.__cpRole=null;
   if(!u){ login(); return; }
   const m=String(u.email||'').toLowerCase(), ri=HS.indexOf(await sha(m)); if(ri>=0) window.__cpRole=['A','B'][ri];
