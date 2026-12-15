@@ -632,7 +632,7 @@ function adult(dob){ const n=new Date(new Date().toLocaleString('en-US',{timeZon
 window.cpOpen=function(){
   S.role=role(); if(!S.role){ return; }
   if(!$('cp-fonts')){ const l=document.createElement('link'); l.id='cp-fonts'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?'+FONTS.map(f=>'family='+f.replace(/ /g,'+')).join('&')+'&display=swap'; document.head.appendChild(l); }
-  $('cp').classList.remove('hidden'); R=db.ref('couples/main'); logEv('open'); devInit().then(()=>{ setPresence(); return loadTpl(); }).then(draw).catch(e=>{ $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>Document not available</b>'+(e&&e.code==='PERMISSION_DENIED'?'Database rules blocked the read (check rules and that your email is verified).':'Template not found at couples/main/tpl in the database.')+'</div>'; });
+  $('cp').classList.remove('hidden'); R=db.ref('couples/main'); logEv('open'); Promise.resolve().then(()=>{ setPresence(); return loadTpl(); }).then(draw).catch(e=>{ $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>Document not available</b>'+(e&&e.code==='PERMISSION_DENIED'?'Database rules blocked the read (check rules and that your email is verified).':'Template not found at couples/main/tpl in the database.')+'</div>'; });
   if(offRef) R.off('value',offRef);
   offRef=R.on('value',s=>{ S.D=s.val()||{}; draw(); watch(); steps(); },e=>{ $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>No access</b>This portal is only for the two registered partner accounts.</div>'; });
   draw(); };
@@ -655,7 +655,7 @@ function draw(){
   const b=$('cp-b'); if(!b||$('cp').classList.contains('hidden')||!PEOPLE) return;
   const D=S.D, r=S.role, o=r==='A'?'B':'A', both=D.sig&&D.sig.A&&D.sig.B, sg=D.archive?{A:{},B:{}}:(D.sig||{});
   const chip=x=>`<div class="cp-who ${sg[x]?'ok':''}"><div class="cp-av">${PEOPLE[x].name[0]}</div><b>${E(PEOPLE[x].name.split(' ')[0])}${x===r?' (you)':''}</b><small>${sg[x]?'Signed '+(sg[x].ts?fmt(sg[x].ts):(D.archive?E(D.archive.when):'')):'Not signed yet'}${onl(x)}</small></div>`;
-  let h=`<div class="cp-pair">${chip('A')}<i class="ph-fill ph-heart cp-heart"></i>${chip('B')}</div>`+linkCard();
+  let h=`<div class="cp-pair">${chip('A')}<i class="ph-fill ph-heart cp-heart"></i>${chip('B')}</div>`; 
   if(D.archive){
     h+=`<div class="sx-card cp-lock"><i class="ph-fill ph-seal-check big"></i><b style="font-size:18px">Signed and archived</b><p style="color:var(--soft);font-size:14px;line-height:1.5;margin:8px 0 14px">Signed by both on ${E(D.archive.when)}. The original signed copy is kept private for the two of you.</p><button class="sx-btn" onclick="cpArchOpen()"><i class="ph-bold ph-download-simple"></i>Download signed PDF</button></div>`;
   } else if(S.view){
@@ -670,13 +670,13 @@ function draw(){
     const gate=['A','B'].filter(x=>!adult(PEOPLE[x].dob));
     h+=`${gate.length?`<div class="sx-note" style="margin:0 0 12px"><b>Signing is locked.</b> ${gate.map(x=>E(PEOPLE[x].name.split(' ')[0])).join(' and ')} must be 18 on the day of signing (section 3).</div>`:''}<div class="sx-note" style="margin:0 0 12px">${sg[r]?`You signed. Waiting for ${E(PEOPLE[o].name.split(' ')[0])} — you’ll see their signature appear here live.`:`Read the declaration, then tap <b>Sign here</b> in your block. The date fills in automatically.`}</div>${paper(sigs(),true)}`;
   }
-  if(!D.archive&&!(D.sig&&(D.sig.A||D.sig.B))) h+=`<div class="sx-card" style="margin-top:12px"><div class="sx-row" style="cursor:default"><i class="ph-bold ph-file-pdf"></i><span class="m"><div class="t">Already signed?</div><div class="s">Add your signed PDF once. Only linked devices can open it.</div></span><button class="sx-btn sm" onclick="cpArchPick()">Add</button></div></div>`;
+  if(!D.archive&&!(D.sig&&(D.sig.A||D.sig.B))) h+=`<div class="sx-card" style="margin-top:12px"><div class="sx-row" style="cursor:default"><i class="ph-bold ph-file-pdf"></i><span class="m"><div class="t">Already signed?</div><div class="s">Add your signed PDF once. Only the two of you can open it.</div></span><button class="sx-btn sm" onclick="cpArchPick()">Add</button></div></div>`;
   const y=b.scrollTop; b.innerHTML=h; b.scrollTop=y;
 }
 window.cpLock=()=>lockNow();
 
 /* ---------- signing ---------- */
-window.cpSign=async function(){ if(!await SEC.stepUp()) return; if(!myLinked()){ linkNeeded(); return; }
+window.cpSign=async function(){ if(!await SEC.stepUp()) return; 
   const r=S.role; if(!adult(PEOPLE.A.dob)||!adult(PEOPLE.B.dob)){ toast('Signing opens only when both partners are 18 on the signing date.'); return; }
   S.font=FONTS[0];
   sheet(`<h2>Your signature</h2><p>Type your name and choose a style.</p><div class="sx-field"><input id="cp-name" type="text" value="${E(PEOPLE[r].name)}" oninput="cpPrev()" autocapitalize="words"></div>
@@ -719,33 +719,32 @@ async function steps(){
 }
 
 /* ---------- opening: partner approves on THEIR device ---------- */
-window.cpAsk=async function(){ if(!await SEC.stepUp()) return; if(!myLinked()){ linkNeeded(); return; } sheet(`<h2>Open the file</h2><p>Enter your half password. Then ${E(PEOPLE[S.role==='A'?'B':'A'].name.split(' ')[0])} must approve on their own device.</p><div class="sx-field"><input id="cp-in" type="text" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocorrect="off"></div>${bioBtn()}<button class="sx-btn" onclick="cpAskGo()"><i class="ph-bold ph-paper-plane-tilt"></i>Send request</button>`); };
+window.cpAsk=async function(){ if(!await SEC.stepUp()) return;  sheet(`<h2>Open the file</h2><p>Enter your half password. Then ${E(PEOPLE[S.role==='A'?'B':'A'].name.split(' ')[0])} must approve on their own device.</p><div class="sx-field"><input id="cp-in" type="text" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocorrect="off"></div>${bioBtn()}<button class="sx-btn" onclick="cpAskGo()"><i class="ph-bold ph-paper-plane-tilt"></i>Send request</button>`); };
 window.cpAskGo=async function(){ let k; try{ k=await check($('cp-in').value); }catch(e){ badCode(); return; }
-  S.sess=k; const n=b64(crypto.getRandomValues(new Uint8Array(12))); S.nonce=n; await R.child('session').set({by:S.role,state:'req',n,sig:await devSign('req|'+n+'|'+S.role),ts:TS()}); logEv('request');
+  S.sess=k; const n=b64(crypto.getRandomValues(new Uint8Array(12))); S.nonce=n; await R.child('session').set({by:S.role,state:'req',n,ts:TS()}); logEv('request');
   sheet(`<h2>Waiting for approval</h2><div class="sx-spin"></div><p style="text-align:center">Ask ${E(PEOPLE[S.role==='A'?'B':'A'].name.split(' ')[0])} to open the Couples Portal and approve.</p><button class="sx-btn alt" onclick="cpCancel()">Cancel</button>`); };
 window.cpCancel=function(){ S.sess=null; R.child('session').remove(); sxClose(); };
 async function watch(){
-  pairWatch(); await refreshLink();
   const D=S.D, s=D.session, r=S.role; if(!s) return;
   if(S.sess&&s.by===r){
     if(s.state==='deny'){ S.sess=null; R.child('session').remove(); sxClose(); toast('Request declined'); return; }
-    if(s.state==='ok'&&s.inner){ const k=S.sess; S.sess=null; if(!await vOk(s)){ toast('That approval did not come from the linked device'); R.child('session').remove(); sxClose(); return; } try{ S.view=JSON.parse(await dec(k,s.inner)); }catch(e){ toast('Could not open the file'); R.child('session').remove(); sxClose(); return; }
+    if(s.state==='ok'&&s.inner){ const k=S.sess; S.sess=null; try{ S.view=JSON.parse(await dec(k,s.inner)); }catch(e){ toast('Could not open the file'); R.child('session').remove(); sxClose(); return; }
       R.child('session').remove(); sxClose(); clearTimeout(autoLock); autoLock=setTimeout(()=>lockNow(),180000); draw(); }
     return; }
-  if(s.by!==r&&s.state==='req'&&S.shownReq!==s.ts&&Date.now()-s.ts<120000&&sealed()&&myLinked()&&await vReq(s)){ S.shownReq=s.ts; const n=PEOPLE[s.by].name.split(' ')[0];
+  if(s.by!==r&&s.state==='req'&&S.shownReq!==s.ts&&Date.now()-s.ts<120000&&sealed()){ S.shownReq=s.ts; const n=PEOPLE[s.by].name.split(' ')[0];
     sheet(`<h2>${E(n)} wants to open the file</h2><p>Only approve if this is really ${E(n)}. Enter <b>your</b> half password to approve.</p><div class="sx-field"><input id="cp-in" type="text" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocorrect="off"></div>${bioBtn()}<button class="sx-btn" onclick="cpApprove()"><i class="ph-bold ph-check"></i>Approve</button><button class="sx-btn red" onclick="cpDeny()">Decline</button>`); }
 }
-window.cpApprove=async function(){ if(!await SEC.stepUp()) return; try{ const k=await check($('cp-in').value), inner=JSON.parse(await dec(k,S.D.lock['by'+S.role])); await R.child('session').update({state:'ok',inner,dev:DEV.id,sig:await devSign('ok|'+S.D.session.n+'|'+S.D.session.by+'|'+S.role)}); logEv('approve'); sxClose(); toast('Approved'); }catch(e){ badCode(); } };
+window.cpApprove=async function(){ if(!await SEC.stepUp()) return; try{ const k=await check($('cp-in').value), inner=JSON.parse(await dec(k,S.D.lock['by'+S.role])); await R.child('session').update({state:'ok',inner}); logEv('approve'); sxClose(); toast('Approved'); }catch(e){ badCode(); } };
 window.cpDeny=function(){ logEv('deny'); R.child('session').update({state:'deny'}); sxClose(); };
 
 
 const hex=u=>crypto.subtle.digest('SHA-256',u).then(d=>[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join(''));
-window.cpArchPick=async function(){ if(!await SEC.stepUp()) return; if(!myLinked()){ linkNeeded(); return; }
+window.cpArchPick=async function(){ if(!await SEC.stepUp()) return; 
   const i=document.createElement('input'); i.type='file'; i.accept='application/pdf'; i.onchange=async()=>{ const f=i.files[0]; if(!f) return; if(f.size>3e6){ toast('File is too large'); return; }
     const u=new Uint8Array(await f.arrayBuffer()); if(String.fromCharCode.apply(null,u.subarray(0,5))!=='%PDF-'){ toast('That is not a PDF'); return; }
     const when=prompt('Date it was signed (as printed on it)','24 October 2026'); if(!when) return;
     try{ await R.child('archive').set({b64:b64(u),sha:await hex(u),when:when.slice(0,40),by:S.role,ts:TS()}); logEv('archive'); toast('Saved'); }catch(e){ toast('Could not save (already added?)'); } }; i.click(); };
-window.cpArchOpen=async function(){ if(!await SEC.stepUp()) return; if(!myLinked()){ linkNeeded(); return; } const a=S.D.archive; if(!a) return; const u=unb64(a.b64);
+window.cpArchOpen=async function(){ if(!await SEC.stepUp()) return;  const a=S.D.archive; if(!a) return; const u=unb64(a.b64);
   if(await hex(u)!==a.sha){ toast('File was changed, not opening'); return; }
   const l=document.createElement('a'); l.href=URL.createObjectURL(new Blob([u],{type:'application/pdf'})); l.download='Joint-Declaration-signed.pdf'; l.click(); setTimeout(()=>URL.revokeObjectURL(l.href),6e4); logEv('download'); };
 /* ---------- PDF ---------- */
@@ -762,51 +761,9 @@ window.cpPdf=async function(){
   TAIL.forEach(sec); need(10); y+=4; d.setFontSize(8); d.setTextColor(120); d.text('Signed electronically and sealed in the Kashish AI Couples Portal.',M,y);
   logEv('download'); d.save('Joint-Declaration-signed.pdf'); };
 
-/* ---------- device linking: each device holds its own signing key; the two devices are paired with a shared number ---------- */
-function idb(){ return new Promise((res,rej)=>{ const q=indexedDB.open('cp_keys',1); q.onupgradeneeded=()=>q.result.createObjectStore('k'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
-async function idbGet(k){ const d=await idb(); return new Promise((res,rej)=>{ const q=d.transaction('k').objectStore('k').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
-async function idbSet(k,v){ const d=await idb(); return new Promise((res,rej)=>{ const t=d.transaction('k','readwrite'); t.objectStore('k').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
-let DEV=null;
-async function devInit(){ if(DEV) return DEV; const key='dev_'+auth.currentUser.uid; let o=null; try{ o=await idbGet(key); }catch(e){}
-  if(!o){ const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']), j=await crypto.subtle.exportKey('jwk',kp.publicKey);
-    o={id:b64(crypto.getRandomValues(new Uint8Array(9))).replace(/[+/=]/g,'x'),priv:kp.privateKey,pub:{x:j.x,y:j.y}}; try{ await idbSet(key,o); }catch(e){} }
-  return DEV=o; }
-async function devSign(m){ const d=await devInit(); return b64(new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},d.priv,te.encode(m)))); }
-async function vSig(pub,m,sig){ try{ const k=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:pub.x,y:pub.y,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']); return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,unb64(sig),te.encode(m)); }catch(e){ return false; } }
-const T=(n,A,B)=>`link|${n}|A:${A.dev}.${A.x}.${A.y}|B:${B.dev}.${B.x}.${B.y}`;
-async function sas(p){ const u=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(T(p.nonce,p.pub.A,p.pub.B)))); return String(((u[0]<<24|u[1]<<16|u[2]<<8|u[3])>>>0)%1000000).padStart(6,'0').replace(/(\d{3})(\d{3})/,'$1 $2'); }
-let lkKey='';
-async function refreshLink(){ const L=S.D.link, key=L?JSON.stringify(L):''; if(key===lkKey) return; lkKey=key; let ok=null;
-  try{ if(L&&L.A&&L.B){ const t=T(L.nonce,L.A,L.B); if((await vSig(L.A,t,L.sigA))&&(await vSig(L.B,t,L.sigB))) ok=L; } }catch(e){}
-  const ch=ok!==S.lk; S.lk=ok; if(ch) draw(); }
-const myLinked=()=>!!(S.lk&&DEV&&S.role&&S.lk[S.role]&&S.lk[S.role].dev===DEV.id);
 const onl=x=>S.D.presence&&S.D.presence[x]?' · online':'';
 const fn1=x=>PEOPLE[x].name.split(' ')[0];
-function setPresence(){ if(!DEV||!R||!S.role) return; const q=R.child('presence/'+S.role); q.onDisconnect().remove(); q.set({dev:DEV.id,ts:TS()}); }
-function linkCard(){ const L=S.lk, r=S.role, ok=myLinked();
-  return `<div class="sx-card" style="margin-bottom:12px"><div class="sx-row" style="cursor:default"><i class="ph-bold ${ok?'ph-link':'ph-link-break'}" style="color:${ok?'var(--ok)':'var(--warn)'}"></i><span class="m"><div class="t">${ok?'Devices linked':(L?'This device isn’t linked':'Link your two devices')}</div><div class="s">${ok?E(L.A.label)+' ↔ '+E(L.B.label):'Signing and opening the file work only on your linked devices.'}</div></span><button class="sx-btn sm ${ok?'alt':''}" onclick="pairStart()">${ok?'Re-link':'Link'}</button></div></div>`; }
-function linkNeeded(){ sheet(`<h2>Link your devices first</h2><p>Signing and opening the file work only on the two devices you have linked to each other.</p><button class="sx-btn" onclick="pairStart()">Link devices</button>`); }
-const waitSheet=t=>sheet(`<h2>${t}</h2><div class="sx-spin"></div><p style="text-align:center">${'Keep this screen open.'}</p><button class="sx-btn alt" onclick="pairAbort()">Cancel</button>`);
-window.pairStart=async function(){ if(!await SEC.stepUp()) return; const d=await devInit(), rl=S.role, nonce=b64(crypto.getRandomValues(new Uint8Array(12)));
-  await R.child('pair').set({nonce,init:rl,state:'open',ts:TS(),pub:{[rl]:{dev:d.id,x:d.pub.x,y:d.pub.y,label:SEC.device()+' · '+d.id.slice(0,4)}}});
-  waitSheet('Waiting for '+E(fn1(rl==='A'?'B':'A'))); };
-window.pairJoin=async function(){ if(!await SEC.stepUp()) return; const d=await devInit();
-  await R.child('pair').update({['pub/'+S.role]:{dev:d.id,x:d.pub.x,y:d.pub.y,label:SEC.device()+' · '+d.id.slice(0,4)},state:'sas'}); waitSheet('Linking…'); };
-window.pairAbort=function(){ try{ R.child('pair').update({state:'abort',by:S.role}); }catch(e){} sxClose(); };
-window.pairOk=async function(){ if(!await SEC.stepUp()) return; const p=S.D.pair; if(!p) return;
-  try{ await R.child('pair/sig/'+S.role).set(await devSign(T(p.nonce,p.pub.A,p.pub.B))); sheet('<h2>Waiting…</h2><div class="sx-spin"></div><p style="text-align:center">Waiting for the other device to confirm.</p>'); }catch(e){ toast('Could not confirm'); } };
-async function pairWatch(){ const p=S.D.pair, r=S.role; if(!p||!r) return; await devInit();
-  if(p.state==='abort'){ if(S.pairAb!==p.nonce){ S.pairAb=p.nonce; sxClose(); toast('Linking was cancelled'); } return; }
-  if(Date.now()-(p.ts||Date.now())>180000) return;
-  const mine=!!(p.pub&&p.pub[r]&&p.pub[r].dev===DEV.id);
-  if(p.state==='open'&&p.init!==r&&S.pairShown!==p.nonce){ S.pairShown=p.nonce; sheet(`<h2>Link devices</h2><p>${E(fn1(p.init))} wants to link devices with you. Continue only on the device you want to use for this portal.</p><button class="sx-btn" onclick="pairJoin()">Link this device</button><button class="sx-btn red" onclick="pairAbort()">Decline</button>`); return; }
-  if(p.state==='sas'&&mine&&p.pub.A&&p.pub.B&&S.sasShown!==p.nonce){ S.sasShown=p.nonce; const c=await sas(p);
-    sheet(`<h2>Do the numbers match?</h2><p>Both screens must show the same number. Read it out to each other.</p><div class="cp-code" style="font-size:34px">${c}</div><button class="sx-btn" onclick="pairOk()">They match</button><button class="sx-btn red" onclick="pairAbort()">They don’t match</button>`); }
-  if(p.sig&&p.sig.A&&p.sig.B&&p.pub&&p.pub.A&&p.pub.B&&!S.fin){ S.fin=1;
-    try{ const t=T(p.nonce,p.pub.A,p.pub.B); if((await vSig(p.pub.A,t,p.sig.A))&&(await vSig(p.pub.B,t,p.sig.B))){ await R.update({link:{A:p.pub.A,B:p.pub.B,nonce:p.nonce,sigA:p.sig.A,sigB:p.sig.B,ts:TS()},pair:null}); logEv('link'); if(mine){ sxClose(); toast('Devices linked'); } } }catch(e){}
-    S.fin=0; } }
-async function vReq(s){ return !!(s.n&&s.sig&&S.lk&&S.lk[s.by]&&await vSig(S.lk[s.by],'req|'+s.n+'|'+s.by,s.sig)); }
-async function vOk(s){ const o=S.role==='A'?'B':'A'; return !!(s.n&&s.n===S.nonce&&s.sig&&S.lk&&S.lk[o]&&await vSig(S.lk[o],'ok|'+s.n+'|'+S.role+'|'+o,s.sig)); }
+function setPresence(){ if(!R||!S.role) return; const q=R.child('presence/'+S.role); q.onDisconnect().remove(); q.set({ts:TS()}); }
 function logEv(t){ try{ if(R&&S.role) R.child('log').push({r:S.role,t,ts:TS(),d:SEC.device()}); }catch(e){} }
 function badCode(){ const m=Math.ceil(SEC.lockLeft()/60000); toast(m?`Too many wrong tries. This device is locked for ${m} min.`:'That half password is not right'); }
 function bioBtn(){ return SEC.hasWrap()?'<button class="sx-btn alt" onclick="cpBioFill()"><i class="ph-bold ph-fingerprint"></i>Use Face ID / fingerprint</button>':''; }
@@ -819,7 +776,6 @@ window.cpInfo=function(){
   const li=(t,s,ok)=>`<div class="sx-row" style="cursor:default"><i class="ph-bold ${ok?'ph-check-circle':'ph-warning-circle'}" style="color:${ok?'var(--ok)':'var(--warn)'}"></i><span class="m"><div class="t">${t}</div><div class="s">${s}</div></span></div>`;
   sheet(`<h2>Security</h2><div class="sx-card">
    ${li('Verified account','Only the two partner e-mails get in.',true)}
-   ${li('Linked devices',myLinked()?'Approvals only count from your two linked devices.':'Not linked yet — tap Link on the home screen.',myLinked())}
    ${li('Face ID / fingerprint',SEC.enrolled()?'Needed to enter, sign, open and download.':'Not set up on this device.',SEC.enrolled())}
    ${li('Biometric-protected half password',SEC.hasWrap()?'Saved here; opens only with your biometrics.':(SEC.prf()?'Optional — offered when you sign.':'Not supported by this browser.'),SEC.hasWrap())}
    ${li('Half passwords','Yours never leaves your device. Both are needed.',true)}
