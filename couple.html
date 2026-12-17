@@ -632,7 +632,7 @@ function adult(dob){ const n=new Date(new Date().toLocaleString('en-US',{timeZon
 window.cpOpen=function(){
   S.role=role(); if(!S.role){ return; }
   if(!$('cp-fonts')){ const l=document.createElement('link'); l.id='cp-fonts'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?'+FONTS.map(f=>'family='+f.replace(/ /g,'+')).join('&')+'&display=swap'; document.head.appendChild(l); }
-  $('cp').classList.remove('hidden'); R=db.ref('couples/main'); logEv('open'); Promise.resolve().then(()=>{ setPresence(); return loadTpl(); }).then(draw).catch(e=>{ $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>Document not available</b>'+(e&&e.code==='PERMISSION_DENIED'?'Database rules blocked the read (check rules and that your email is verified).':'Template not found at couples/main/tpl in the database.')+'</div>'; });
+  $('cp').classList.remove('hidden'); R=db.ref('couples/main'); logEv('open'); Promise.resolve().then(()=>{ setPresence(); return loadTpl(); }).then(draw).catch(e=>{ $('cp-b').innerHTML='<div class="sx-empty"><div class="sx-spin"></div></div>'; setTimeout(()=>{ if(!$('cp').classList.contains('hidden')&&!PEOPLE) cpOpen(); },4000); });
   if(offRef) R.off('value',offRef);
   offRef=R.on('value',s=>{ S.D=s.val()||{}; draw(); watch(); steps(); },e=>{ $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>No access</b>This portal is only for the two registered partner accounts.</div>'; });
   draw(); };
