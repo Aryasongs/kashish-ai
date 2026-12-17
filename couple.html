@@ -542,9 +542,6 @@ html[data-theme="dark"] .sx-sheet{background:#22101B;color:#FFE3F2}
 body.cp-blur #cp,body.cp-blur .sx-sheet{filter:blur(22px)}
 </style></head>
 <body>
-<style>#closed-ov{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#FFF6FB;color:#3b1d33;font-family:'Manrope',system-ui,sans-serif;text-align:center}#closed-ov div{max-width:380px}#closed-ov h1{font-size:22px;margin:0 0 10px}#closed-ov p{margin:0;font-size:15px;line-height:1.5;opacity:.8}</style>
-<div id="closed-ov"><div><h1>Portal unavailable</h1><p>This portal is under maintenance or may be closed.</p></div></div>
-<script>window.__CLOSED=true;</script>
 <div class="sx" id="gate"><div class="sx-body"><div class="g" id="gate-in"></div></div></div>
 <div class="sx hidden" id="cp">
   <div class="sx-bar"><button class="sx-ib" onclick="cpClose()" aria-label="Sign out"><i class="ph-bold ph-sign-out"></i></button><div class="sx-title">Couples Portal</div><button class="sx-ib" onclick="cpInfo()" aria-label="How it works"><i class="ph-bold ph-shield-check"></i></button></div>
@@ -816,8 +813,7 @@ function relock(){ if(!shown()) return; cpWipe(); document.getElementById('cp').
 let hid=0, idle; function bump(){ clearTimeout(idle); if(SEC.REQUIRE&&shown()) idle=setTimeout(relock,120000); }
 ['pointerdown','keydown','scroll','touchstart'].forEach(e=>addEventListener(e,bump,{passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hid=Date.now(); document.body.classList.add('cp-blur'); } else { document.body.classList.remove('cp-blur'); if(SEC.REQUIRE&&shown()&&hid&&Date.now()-hid>30000) relock(); } });
-auth.onAuthStateChanged(async u=>{ if(window.__CLOSED){ return; }
-  document.getElementById('cp').classList.add('hidden'); g.classList.remove('hidden'); window.__cpRole=null;
+auth.onAuthStateChanged(async u=>{ document.getElementById('cp').classList.add('hidden'); g.classList.remove('hidden'); window.__cpRole=null;
   if(!u){ login(); return; }
   const m=String(u.email||'').toLowerCase(), ri=HS.indexOf(await sha(m)); if(ri>=0) window.__cpRole=['A','B'][ri];
   if(ri<0){ gi.innerHTML=mark+`<h1>Private portal</h1><p>This portal is only for the two registered partners. You are signed in with another account.</p><button class="sx-btn alt" onclick="auth.signOut()">Sign out</button>`; return; }
