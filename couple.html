@@ -787,7 +787,7 @@ window.cpInfo=function(){
 </script>
 <script>
 (function(){
-const HS=['3a1eaf81fb8482e8983d80bce9305ee02764b7ee29c3d2ab522c6fd8f7a4cb32','7d551be88b4923fbb35d5d26d960212a5153ec9db041da088f12a47cdaeb76c4'], sha=async m=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m)))].map(b=>b.toString(16).padStart(2,'0')).join(''), g=document.getElementById('gate'), gi=document.getElementById('gate-in');
+const HS=['3a1eaf81fb8482e8983d80bce9305ee02764b7ee29c3d2ab522c6fd8f7a4cb32','6222955a61e582f8cda34044b90fdc188e887e998e1c237c54d1174784af7a10'], sha=async m=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m)))].map(b=>b.toString(16).padStart(2,'0')).join(''), g=document.getElementById('gate'), gi=document.getElementById('gate-in');
 const mark='<div class="mark"><i class="ph-fill ph-heart"></i></div>';
 function login(msg){ gi.innerHTML=mark+`<h1>Couples Portal</h1><p>${msg||'A private space for two. Sign in with your partner account.'}</p>
  <button class="sx-btn alt" onclick="gGoogle()" style="margin:0 0 14px"><i class="ph-bold ph-google-logo"></i>Continue with Google</button>
