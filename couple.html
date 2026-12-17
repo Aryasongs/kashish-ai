@@ -569,10 +569,10 @@ const CK=()=>'cp_cred_'+uid(), WK=()=>'cp_wrap_'+uid(), FK=()=>'cp_fail_'+uid();
 const J=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
 const ext=x=>x.getClientExtensionResults?x.getClientExtensionResults():{};
 window.SEC={
-  REQUIRE:true,   /* set to false to allow devices without Face ID / fingerprint (less secure) */
+  REQUIRE:false,   /* set to false to allow devices without Face ID / fingerprint (less secure) */
   last:0,
   async supported(){ try{ return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } },
-  enrolled(){ return !!J(CK(),null); }, hasWrap(){ return !!localStorage.getItem(WK()); }, prf(){ const c=J(CK(),null); return !!(c&&c.prf); },
+  enrolled(){ return !!J(CK(),null); }, hasWrap(){ return !!localStorage.getItem(WK()); }, prf(){ return false; },
   async enroll(){ const u=auth.currentUser;
     const c=await navigator.credentials.create({publicKey:{rp:{name:'Kashish AI Couples Portal',id:location.hostname},user:{id:TE.encode(u.uid).slice(0,64),name:u.email,displayName:u.email},challenge:rnd(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none',extensions:{prf:{}}}});
     const e=ext(c); localStorage.setItem(CK(),JSON.stringify({id:b64u(new Uint8Array(c.rawId)),prf:!!(e.prf&&e.prf.enabled)})); this.last=Date.now(); },
@@ -763,7 +763,7 @@ const fn1=x=>PEOPLE[x].name.split(' ')[0];
 function setPresence(){ if(!R||!S.role) return; const q=R.child('presence/'+S.role); q.onDisconnect().remove(); q.set({ts:TS()}); }
 function logEv(t){ try{ if(R&&S.role) R.child('log').push({r:S.role,t,ts:TS(),d:SEC.device()}); }catch(e){} }
 function badCode(){ const m=Math.ceil(SEC.lockLeft()/60000); toast(m?`Too many wrong tries. This device is locked for ${m} min.`:'That half password is not right'); }
-function bioBtn(){ return SEC.hasWrap()?'<button class="sx-btn alt" onclick="cpBioFill()"><i class="ph-bold ph-fingerprint"></i>Use Face ID / fingerprint</button>':''; }
+function bioBtn(){ return false?'<button class="sx-btn alt" onclick="cpBioFill()"><i class="ph-bold ph-fingerprint"></i>Use Face ID / fingerprint</button>':''; }
 window.cpBioFill=async function(){ try{ $('cp-in').value=await SEC.recall(); }catch(e){ toast('Could not unlock the saved half password'); } };
 window.cpRemember=async function(code){ try{ await SEC.remember(code); toast('Saved on this device, protected by biometrics'); }catch(e){ toast('This browser can’t protect it with biometrics'); } };
 window.cpWipe=function(){ try{ if(R&&S.role) R.child('presence/'+S.role).remove(); }catch(e){} S.view=null; S.sess=null; S.k=null; clearTimeout(autoLock); if(R&&offRef) R.off('value',offRef); offRef=null; };
@@ -773,14 +773,10 @@ window.cpInfo=function(){
   const li=(t,s,ok)=>`<div class="sx-row" style="cursor:default"><i class="ph-bold ${ok?'ph-check-circle':'ph-warning-circle'}" style="color:${ok?'var(--ok)':'var(--warn)'}"></i><span class="m"><div class="t">${t}</div><div class="s">${s}</div></span></div>`;
   sheet(`<h2>Security</h2><div class="sx-card">
    ${li('Verified account','Only the two partner e-mails get in.',true)}
-   ${li('Face ID / fingerprint',SEC.enrolled()?'Needed to enter, sign, open and download.':'Not set up on this device.',SEC.enrolled())}
-   ${li('Biometric-protected half password',SEC.hasWrap()?'Saved here; opens only with your biometrics.':(SEC.prf()?'Optional — offered when you sign.':'Not supported by this browser.'),SEC.hasWrap())}
    ${li('Half passwords','Yours never leaves your device. Both are needed.',true)}
-   ${li('Auto-lock','After 2 minutes idle or 30 seconds in the background.',true)}
    ${li('Attempt limit','5 wrong half passwords lock this device for 15 minutes or more.',true)}</div>
    <label class="sx-lbl">Recent activity (both of you can see this)</label>
    <div class="sx-card">${L.length?L.map(x=>`<div class="sx-row" style="cursor:default"><span class="m"><div class="t">${E(PEOPLE[x.r]?PEOPLE[x.r].name.split(' ')[0]:'Someone')} · ${E(lab[x.t]||x.t)}</div><div class="s">${x.ts?new Date(x.ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}):''} · ${E(x.d||'')}</div></span></div>`).join(''):'<div class="sx-row" style="cursor:default"><span class="m"><div class="s">No activity yet.</div></span></div>'}</div>
-   <button class="sx-btn red" onclick="cpResetBio()">Remove biometrics from this device</button>
    <div class="sx-note">This is a private declaration, not a marriage certificate. Stamp paper, notary and witnesses are described in section 20.</div>`); };
 })();
 
