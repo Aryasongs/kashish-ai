@@ -629,7 +629,7 @@ function adult(dob){ const n=new Date(new Date().toLocaleString('en-US',{timeZon
 window.cpOpen=function(){
   S.role=role(); if(!S.role){ return; }
   if(!$('cp-fonts')){ const l=document.createElement('link'); l.id='cp-fonts'; l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?'+FONTS.map(f=>'family='+f.replace(/ /g,'+')).join('&')+'&display=swap'; document.head.appendChild(l); }
-  $('cp').classList.remove('hidden'); R=db.ref('couples/main'); logEv('open'); Promise.resolve().then(()=>{ setPresence(); return loadTpl(); }).then(draw).catch(e=>{ $('cp-b').innerHTML='<div class="sx-empty"><div class="sx-spin"></div></div>'; setTimeout(()=>{ if(!$('cp').classList.contains('hidden')&&!PEOPLE) cpOpen(); },4000); });
+  $('cp').classList.remove('hidden'); R=db.ref('couples/main'); logEv('open'); Promise.resolve().then(()=>{ setPresence(); return loadTpl(); }).then(draw).catch(e=>{ const perm=e&&e.code==='PERMISSION_DENIED'; $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>'+(perm?'Database ne read block kiya (Rules)':'Papers database mein nahi mile')+'</b>'+(perm?'Firebase Realtime Database → Rules mein dono partner emails ko couples/main read allow karo.':'Firebase Realtime Database mein couples/main/tpl naam ka data hona chahiye (P, DOC, TAIL, TITLE).')+'<br><br><button class="sx-btn" onclick="cpOpen()">Retry</button></div>'; });
   if(offRef) R.off('value',offRef);
   offRef=R.on('value',s=>{ S.D=s.val()||{}; draw(); watch(); steps(); },e=>{ $('cp-b').innerHTML='<div class="sx-empty"><i class="ph-bold ph-lock-key"></i><b>No access</b>This portal is only for the two registered partner accounts.</div>'; });
   draw(); };
